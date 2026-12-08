@@ -38,12 +38,6 @@ class AbonelikSilIstegi(BaseModel):
 
 
 def _dosya_formati_dogrula(temiz_no: str) -> int:
-    """
-    Dosya numarasinin 'dosya no/yıl' kuralina uygunlugunu denetler ve yil bilgisini dondurur:
-    - Dosya no 1-6 basamakli olmali ve 0 olamaz
-    - Arada '/' karakteri bulunmali
-    - Yil 4 basamakli olmali ve 2010 ile guncel yil arasinda olmali
-    """
     guncel_yil = datetime.now(TSI).year
     eslesme = re.match(r"^(\d{1,6})/(\d{4})$", temiz_no)
     if not eslesme:
@@ -225,6 +219,20 @@ async def service_worker():
     return FileResponse("static/sw.js", media_type="application/javascript")
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+@app.get("/apple-touch-icon.png", include_in_schema=False)
+@app.get("/apple-touch-icon-precomposed.png", include_in_schema=False)
+@app.get("/apple-touch-icon-240x240.png", include_in_schema=False)
+@app.get("/apple-touch-icon-240x240-precomposed.png", include_in_schema=False)
+async def uygulama_ikonlari():
+    return FileResponse("static/icon-192.png", media_type="image/png")
+
+
+@app.get("/.well-known/assetlinks.json", include_in_schema=False)
+async def assetlinks():
+    return []
+
+
 @app.get("/ping")
 async def ping():
     return {"status": "ok", "time": datetime.now(TSI).strftime("%H:%M:%S")}
@@ -341,7 +349,6 @@ async def abone_ol(veri: AbonelikIstegi):
 
     aday_numaralar = _dosya_varyasyonlari(temiz_no)
 
-    # Mükerrer takip kontrolü (12345/2025 veya 12345/RD/2025 varyasyonları dahil)
     mevcut_kayit = db["pwa_abonelikleri"].find_one({
         "subscription.endpoint": endpoint,
         "$or": [
@@ -373,7 +380,6 @@ async def abone_ol(veri: AbonelikIstegi):
     if tespit_edilen_madde == "Otomatik":
         tespit_edilen_madde = _karar_maddesini_bul(temiz_no)
 
-    # Güncel yıl hariç geçmiş yıllara ait dosya Stadiu Dosar'da (ve kararlarda) bulunmuyorsa uyar
     if yil_sayi < guncel_yil and not stadiu_analiz["kayit_var"] and tespit_edilen_madde == "Otomatik":
         raise HTTPException(
             status_code=400,
@@ -382,7 +388,6 @@ async def abone_ol(veri: AbonelikIstegi):
 
     kullanici_secimi = (veri.madde_secimi or "").strip()
 
-    # Güncel yıla ait olup sistemde henüz kaydı yoksa ve kullanıcı henüz seçim yapmadıysa madde sor
     if tespit_edilen_madde == "Otomatik" and kullanici_secimi not in ["Madde 10", "Madde 11", "Otomatik"]:
         return {
             "status": "madde_sor",
