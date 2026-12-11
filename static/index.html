@@ -571,6 +571,12 @@
               ${pdfBtn}
             </div>`;
         }).join("");
+      } else if (data.unik_ordin_red) {
+        kararHtml = `
+          <div class="karar-durum-bekliyor">
+            🚨 ${data.mesaj || "Dosyanız için bireysel karar numarası atanmış — muhtemelen RED, gelecek resmi tebligatı takip ediniz."}
+          </div>
+        `;
       } else {
         const guvenliNo = gosterilenNo.replace(/'/g, "\\'");
         const cihazAdi = isMobile ? "bu telefonda" : "bu bilgisayarda";
@@ -644,6 +650,11 @@
       if (!kontrolData.bulundu && kontrolData.gecmis_yil_hatali) {
         kutu.innerHTML = "";
         formatUyariAc(kontrolData.mesaj || "Dosya numaranız veya yılı hatalıdır, lütfen kontrol ediniz.");
+        return;
+      }
+
+      if (!kontrolData.bulundu && kontrolData.unik_ordin_red) {
+        kutu.innerHTML = `<div class="alert alert-err">🚨 ${kontrolData.mesaj}</div>`;
         return;
       }
     } catch (e) {
