@@ -289,17 +289,31 @@ async def dosya_sorgula(dosya_no: str):
 
     if not bulunanlar:
         gecmis_yil_hatali = (yil_sayi < guncel_yil and not stadiu_detay["kayit_var"])
+        solutie_degeri = stadiu_detay.get("solutie", "")
+        unik_ordin_eslesme = re.search(r'\b(\d{1,6}\s*/\s*P(?:\s*/\s*\d{4})?)\b', solutie_degeri, re.IGNORECASE)
+        unik_ordin_var = bool(stadiu_detay["kayit_var"] and unik_ordin_eslesme)
+
+        if gecmis_yil_hatali:
+            durum_mesaji = "Dosya numaranız veya yılı hatalıdır, lütfen kontrol ediniz."
+        elif unik_ordin_var:
+            ordin_kodu = unik_ordin_eslesme.group(1).replace(" ", "").upper()
+            durum_mesaji = f"{ordin_kodu} — muhtemelen RED, gelecek resmi tebligatı takip ediniz."
+        else:
+            durum_mesaji = "Dosyanız henüz resmi Karar (Ordin) listelerinde yayımlanmamıştır."
+
         return {
             "bulundu": False,
             "gecmis_yil_hatali": gecmis_yil_hatali,
+            "unik_ordin_red": unik_ordin_var,
             "detay": stadiu_detay,
-            "mesaj": "Dosya numaranız veya yılı hatalıdır, lütfen kontrol ediniz." if gecmis_yil_hatali else "Dosyanız henüz resmi Karar (Ordin) listelerinde yayımlanmamıştır."
+            "mesaj": durum_mesaji
         }
 
     ilk = bulunanlar[0]
     return {
         "bulundu": True,
         "gecmis_yil_hatali": False,
+        "unik_ordin_red": False,
         "dosya_no": ilk["dosya_no"],
         "madde": ilk["madde"],
         "pdf_adi": ilk["pdf_adi"],
